@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Rasha's Gym Machine Plan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-500 to-pink-500 min-h-screen flex items-center justify-center">
+
+<div class="bg-white shadow-2xl rounded-2xl p-6 w-full max-w-2xl">
+  <h1 class="text-3xl font-bold text-center mb-2">Rasha's 60-Day Gym Plan</h1>
+  <p class="text-center text-gray-500 mb-4">Machine-Based • Shareable Plan</p>
+
+  <!-- SHARE BUTTONS -->
+  <div class="text-center mb-4">
+    <button onclick="downloadPlan()" class="bg-purple-500 text-white px-3 py-1 rounded m-1">⬇ Download</button>
+    <button onclick="copyLink()" class="bg-blue-500 text-white px-3 py-1 rounded m-1">🔗 Copy Link</button>
+    <p id="shareMsg" class="text-sm text-gray-600 mt-1"></p>
+  </div>
+
+  <!-- GOAL SELECTOR -->
+  <div class="mb-4 text-center">
+    <label class="mr-2 font-medium">Goal:</label>
+    <select id="goal" onchange="updateDay()" class="border px-2 py-1 rounded">
+      <option value="fat">Fat Loss</option>
+      <option value="tone">Toning</option>
+      <option value="strength">Strength</option>
+    </select>
+  </div>
+
+  <div id="weeklyGoal" class="mb-4 p-3 rounded-lg bg-yellow-100 text-yellow-800 text-sm"></div>
+
+  <div class="flex justify-between items-center mb-4">
+    <button onclick="prevDay()" class="bg-gray-200 px-3 py-1 rounded">←</button>
+    <h2 id="dayTitle" class="text-xl font-semibold"></h2>
+    <button onclick="nextDay()" class="bg-gray-200 px-3 py-1 rounded">→</button>
+  </div>
+
+  <div id="plan" class="p-4 rounded-xl text-white mb-4"></div>
+
+  <div id="exercises" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4"></div>
+
+  <div class="mb-4">
+    <div class="w-full bg-gray-200 rounded-full h-3">
+      <div id="progressBar" class="bg-purple-500 h-3 rounded-full" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentDay = 1;
+
+// SHARE FUNCTIONS
+function downloadPlan() {
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rasha-gym-plan.html';
+  a.click();
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href);
+  document.getElementById("shareMsg").innerText = "Link copied (works if hosted online)";
+}
+
+const weeklyGoals = {
+  fat: ["Week 1–2: Build habit","Week 3–4: More cardio","Week 5–6: Increase intensity","Week 7–8: Max fat burn"],
+  tone: ["Week 1–2: Learn form","Week 3–4: Control reps","Week 5–6: Add resistance","Week 7–8: Perfect form"],
+  strength: ["Week 1–2: Technique","Week 3–4: Increase weight","Week 5–6: Heavy sets","Week 7–8: Max strength"]
+};
+
+const upperBodyMachines = [
+  { name: "Chest Press Machine", base: 10 },
+  { name: "Lat Pulldown Machine", base: 15 },
+  { name: "Seated Row Machine", base: 15 },
+  { name: "Shoulder Press Machine", base: 8 }
+];
+
+const lowerBodyMachines = [
+  { name: "Leg Press Machine", base: 40 },
+  { name: "Leg Curl Machine", base: 15 },
+  { name: "Leg Extension Machine", base: 15 },
+  { name: "Hip Abductor Machine", base: 20 }
+];
+
+function calculateWeight(base, day, goal) {
+  let progression = (day > 20 ? 2 : 0) + (day > 40 ? 3 : 0);
+  if (goal === "strength") progression += 3;
+  if (goal === "tone") progression += 1;
+  return base + progression;
+}
+
+function generatePlan(day, goal) {
+  if (day % 3 === 0) return { text: "Rest Day 🌿", color: "bg-red-400", exercises: [] };
+
+  let raw = day % 2 === 1 ? upperBodyMachines : lowerBodyMachines;
+
+  let exercises = raw.map(ex => ({
+    name: ex.name,
+    reps: goal === "strength" ? "4x8–10" : goal === "fat" ? "3x15" : "3x12",
+    weight: calculateWeight(ex.base, day, goal) + " kg"
+  }));
+
+  return { text: "Gym Machine Workout 💪", color: "bg-green-500", exercises };
+}
+
+function renderExercises(exercises) {
+  const container = document.getElementById("exercises");
+  container.innerHTML = "";
+
+  exercises.forEach(ex => {
+    const card = document.createElement("div");
+    card.className = "bg-gray-100 rounded-xl p-3 shadow";
+    card.innerHTML = `
+      <h3 class="font-semibold">${ex.name}</h3>
+      <p class="text-sm">${ex.reps}</p>
+      <p class="text-purple-600 font-medium">${ex.weight}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function updateWeeklyGoal(goal) {
+  let week = Math.ceil(currentDay / 7);
+  let index = Math.min(Math.floor((week - 1) / 2), 3);
+  document.getElementById("weeklyGoal").innerText = weeklyGoals[goal][index];
+}
+
+function updateDay() {
+  const goal = document.getElementById("goal").value;
+  document.getElementById("dayTitle").innerText = "Day " + currentDay;
+
+  let plan = generatePlan(currentDay, goal);
+  let planDiv = document.getElementById("plan");
+  planDiv.innerHTML = plan.text;
+  planDiv.className = `p-4 rounded-xl text-white mb-4 ${plan.color}`;
+
+  renderExercises(plan.exercises);
+  updateWeeklyGoal(goal);
+
+  document.getElementById("progressBar").style.width = (currentDay / 60) * 100 + "%";
+}
+
+function nextDay(){ if(currentDay<60){currentDay++;updateDay();}}
+function prevDay(){ if(currentDay>1){currentDay--;updateDay();}}
+
+updateDay();
+</script>
+
+</body>
+</html>
